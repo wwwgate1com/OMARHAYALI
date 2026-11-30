@@ -69,6 +69,12 @@ details[open] summary::after{transform:rotate(-90deg)}
 .btn.pri{background:var(--blue);color:#fff}.btn.pri:hover{filter:brightness(1.1)}
 .btn.sec{background:var(--line);color:var(--ink)}.btn.sec:hover{background:var(--mute);color:#fff}
 .empty{padding:22px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px;font-size:14px}
+.testi-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.testi-grid{grid-template-columns:1fr}}
+.testi-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--sh)}
+.testi-card p{font-size:14px;line-height:1.7;color:var(--ink);margin-bottom:12px}
+.testi-card b{display:block;font-size:14px;font-weight:600}
+.testi-card small{color:var(--mute);font-size:12px}
 /* contact */
 .contact{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:620px){.contact{grid-template-columns:1fr}}
@@ -86,6 +92,7 @@ iframe{width:100%;height:75vh;border:0;display:block}
 .toast.on{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
+<script data-goatcounter="https://omarhayali.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -128,14 +135,17 @@ iframe{width:100%;height:75vh;border:0;display:block}
     <div class="card" id="subCard" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between"></div>
   </section>
 
+  <section id="testimonials">
+    <h2 data-i="testi_h"></h2>
+    <div class="testi-grid" id="testiGrid"></div>
+  </section>
+
   <section id="contact">
     <h2 data-i="contact_h"></h2>
     <div class="card contact">
       
       <div class="row"><span>📞</span><div class="v"><small data-i="phone"></small><span id="phoneTxt"></span></div>
         <button class="btn sec" data-copy="phone" data-i="copy"></button><a class="btn pri" id="wa" target="_blank" rel="noopener">WhatsApp</a></div>
-      <div class="row"><span>✉️</span><div class="v"><small data-i="email"></small><span id="mailTxt"></span></div>
-        <button class="btn sec" data-copy="email" data-i="copy"></button><a class="btn pri" id="mail" data-i="send"></a></div>
       <div class="row" style="grid-column:1/-1"><span>▶️</span><div class="v"><small data-i="yt"></small><span>YouTube</span></div><a class="btn pri" id="yt" target="_blank" rel="noopener" data-i="open"></a></div>
     </div>
   </section>
@@ -157,7 +167,6 @@ const CONFIG = {
   price: "10,000",                     // 👉 subscription price per subject (IQD)
   phone: "+964 773 658 3592",          // 👉 your phone / WhatsApp number
   whatsapp: "9647736583592",           // 👉 digits only, with country code
-  email: "oma31e@gmail.com",           // 👉 your email
   youtube: "https://youtu.be/yVhoooLKoPQ?si=itU4gMElNts9MOj7"  // 👉 your YouTube link
 };
 
@@ -186,6 +195,22 @@ const SUBJECTS = [
   // Template: {t:{ar:"عنوان",en:"Title"}, pages:12, size:"1 MB", free:true, file:"pdfs/x.pdf"}
 ];
 
+/* Student testimonials — 👉 add more by pushing into the subject's array.
+   Keep testimonials in the student's own words/dialect; that's what makes them feel real. */
+const TESTIMONIALS = {
+  dfir: [
+    { name:"آمنة محمد", school:{ar:"إعدادية الزهراء المهنية",en:"Al-Zahraa Vocational High School"},
+      text:{ar:"تدريس ممتع ومفهوم، وبفضلك أستاذ جاوبت بالامتحانات الشهرية ودرجتي 89 قريب قبل الامتحان بيوم بس!",
+             en:"Fun and clear teaching — thanks to you, teacher, I did great on the monthly exams and got 89, studying just one day before!"} },
+    { name:"مقتدى محمد", school:{ar:"ثانوية الأمين المهنية المختلطة",en:"Al-Amin Mixed Vocational High School"},
+      text:{ar:"أحسن أستاذ بالدنيا، شرح راقي ووافي وعاوج على الكرة الأرضية، وسعر الاشتراك السنوي بلاش بالنسبة لدرجاتنا، وان شاء الله بالوزاري 100!",
+             en:"Best teacher ever — clear and thorough explanations, going above and beyond. The yearly subscription price is nothing compared to what we gain, and inshallah I'll get 100 in finals!"} }
+  ],
+  elec: [],
+  comp: []
+  // Template: {name:"اسم الطالب", school:{ar:"اسم المدرسة",en:"School name"}, text:{ar:"الرأي بالعربي",en:"Review in English"}}
+};
+
 /* ===================== Translations ===================== */
 const I18N = {
  ar:{nav_about:"نبذة عني",nav_lib:"الأقسام والمواد",nav_cert:"الشهادات",nav_contact:"تواصل معي",
@@ -194,8 +219,9 @@ const I18N = {
   about_h:"عن المهندس عمر الحيالي",
   about_p:"مدرّس في الإعدادية المهنية، يدرّس الكهرباء والإلكترونيك ومبادئ الحاسوب والتحقيق الجنائي الرقمي. يربط الشرح النظري بالتطبيق في المختبر، ويبسّط المفاهيم التقنية حتى يفهمها الطالب بدل أن يحفظها.",
   cert_h:"الشهادات والاعتمادات",lib_h:"المواد الدراسية والملازم",
-  sem1:"الفصل الأول",sem2:"الفصل الثاني",pg:"صفحة",prev:"معاينة",dl:"تحميل PDF",soon:"ستُضاف ملازم هذا الفصل قريبًا.",
-  contact_h:"تواصل معي",sub_h:"ملازم الفصل الثاني",sub_p:"الفصل الأول مجاني للجميع. للحصول على ملازم الفصل الثاني لهذه المادة اشترك بسعر {price} دينار عراقي. للاشتراك تواصل عبر واتساب وأرسل هذه الرسالة:",sub_btn:"اشترك عبر واتساب",sub_msg:"أريد الاشتراك والحصول على ملازم الفصل الثاني لمادة {s} – {g}",lock:"ملازم هذا الفصل للمشتركين فقط.",free:"مجاني",saveErr:"تعذر حفظ الملف. جرّب فتح الموقع من متصفح.",yt:"قناة اليوتيوب",open:"فتح",phone:"رقم التواصل",email:"البريد الإلكتروني",copy:"نسخ",send:"إرسال",copied:"تم النسخ",
+  sem1:"الفصل الأول",sem2:"بقية الفصول",pg:"صفحة",prev:"معاينة",dl:"تحميل PDF",soon:"ستُضاف ملازم هذا الفصل قريبًا.",
+  testi_h:"آراء الطلاب المشتركين",
+  contact_h:"تواصل معي",sub_h:"بقية ملازم المادة",sub_p:"الفصل الأول مجاني للجميع. للحصول على بقية ملازم هذه المادة (جميع الفصول) اشترك بسعر {price} دينار عراقي. للاشتراك تواصل عبر واتساب وأرسل هذه الرسالة:",sub_btn:"اشترك عبر واتساب",sub_msg:"أريد الاشتراك والحصول على بقية ملازم مادة {s} – {g}",lock:"بقية ملازم هذه المادة متاحة للمشتركين فقط.",free:"مجاني",saveErr:"تعذر حفظ الملف. جرّب فتح الموقع من متصفح.",yt:"قناة اليوتيوب",open:"فتح",phone:"رقم التواصل",email:"البريد الإلكتروني",copy:"نسخ",send:"إرسال",copied:"تم النسخ",
   foot:"© 2026 المهندس عمر الحيالي. جميع الحقوق محفوظة."},
  en:{nav_about:"About",nav_lib:"Departments & Subjects",nav_cert:"Certifications",nav_contact:"Contact",
   name:"Eng. Omar Al Hayali",name2:"المهندس عمر الحيالي",role:"Vocational High School Instructor",
@@ -203,8 +229,9 @@ const I18N = {
   about_h:"About Eng. Omar Al Hayali",
   about_p:"A vocational high school instructor teaching electricity & electronics, computing principles and digital forensics. He bridges theory with hands-on lab work and breaks technical concepts down so students understand them rather than memorize them.",
   cert_h:"Certifications & Credentials",lib_h:"Subjects & Study Handouts",
-  sem1:"First Semester",sem2:"Second Semester",pg:"pages",prev:"Preview",dl:"Download PDF",soon:"Handouts for this semester are coming soon.",
-  contact_h:"Contact",sub_h:"Second-semester handouts",sub_p:"The first semester is free for everyone. To get this subject's second-semester handouts, subscribe for {price} Iraqi dinars. To subscribe, message on WhatsApp with this text:",sub_btn:"Subscribe on WhatsApp",sub_msg:"I would like to subscribe and get the second-semester handouts of {s} – {g}",lock:"Handouts for this semester are for subscribers only.",free:"Free",saveErr:"Could not save the file. Try opening the site in a browser.",yt:"YouTube channel",open:"Open",phone:"Phone / WhatsApp",email:"Email",copy:"Copy",send:"Send",copied:"Copied",
+  sem1:"First Semester",sem2:"Remaining Chapters",pg:"pages",prev:"Preview",dl:"Download PDF",soon:"Handouts for this semester are coming soon.",
+  testi_h:"What subscribed students say",
+  contact_h:"Contact",sub_h:"The rest of this subject's handouts",sub_p:"The first semester is free for everyone. To get the rest of this subject's handouts (all remaining chapters), subscribe for {price} Iraqi dinars. To subscribe, message on WhatsApp with this text:",sub_btn:"Subscribe on WhatsApp",sub_msg:"I would like to subscribe and get the rest of the handouts of {s} – {g}",lock:"The rest of this subject's handouts are for subscribers only.",free:"Free",saveErr:"Could not save the file. Try opening the site in a browser.",yt:"YouTube channel",open:"Open",phone:"Phone / WhatsApp",email:"Email",copy:"Copy",send:"Send",copied:"Copied",
   foot:"© 2026 Eng. Omar Al Hayali. All rights reserved."}
 };
 
@@ -217,8 +244,8 @@ function render(){
   const h=document.documentElement; h.lang=lang; h.dir=lang==="ar"?"rtl":"ltr";
   document.querySelectorAll("[data-i]").forEach(e=>e.textContent=T(e.dataset.i));
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
-  $("#phoneTxt").textContent=CONFIG.phone; $("#mailTxt").textContent=CONFIG.email;
-  $("#wa").href="https://wa.me/"+CONFIG.whatsapp; $("#mail").href="mailto:"+CONFIG.email;$("#yt").href=CONFIG.youtube;
+  $("#phoneTxt").textContent=CONFIG.phone;
+  $("#wa").href="https://wa.me/"+CONFIG.whatsapp; $("#yt").href=CONFIG.youtube;
   document.title=T("name")+" | "+T("name2");
   $("#certList").innerHTML=CERTS.map((c,i)=>`<button class="cert" data-c="${i}"><i>${c.icon}</i><span><b>${c.t[lang]}</b><small>${c.s[lang]}</small></span></button>`).join("");
   $("#subTabs").innerHTML=SUBJECTS.map(s=>`<button role="tab" data-s="${s.id}" aria-pressed="${s.id===sub}">${s.name[lang]}</button>`).join("");
@@ -227,6 +254,12 @@ function render(){
     s[k].length?s[k].map((f,i)=>`<div class="pdf"><div class="ic">PDF</div><div class="t"><b>${f.t[lang]}</b><span class="tag">${f.pages} ${T("pg")} · ${f.size}</span></div>
     <div class="btns"><button class="btn pri" data-p="${k}:${i}">${T("prev")}</button><button class="btn sec" data-dl="${k}:${i}">${T("dl")}</button></div></div>`).join(""):`<div class="empty">🔒 ${T("lock")}<br><a class="btn pri" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(subMsg(s))}">${T("sub_btn")}</a></div>`
   }</div></details>`).join("");
+  const allTesti=SUBJECTS.flatMap(sub2=>(TESTIMONIALS[sub2.id]||[]).map(r=>({...r,subject:sub2.name[lang]})));
+  const tSec=$("#testimonials");
+  if(allTesti.length){
+    tSec.style.display="";
+    $("#testiGrid").innerHTML=allTesti.map(r=>`<div class="testi-card"><p>"${r.text[lang]}"</p><b>${r.name}</b><small>${r.school[lang]} · ${r.subject}</small></div>`).join("");
+  } else { tSec.style.display="none"; }
   const sc=$("#subCard"),sw=subMsg(s);
   sc.innerHTML=`<div style="flex:1 1 280px"><h3>${T("sub_h")}: ${s.name[lang]}</h3><p>${T("sub_p").replace("{price}",CONFIG.price)}</p><p class="tag" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg)"></p></div><a class="btn pri" target="_blank" rel="noopener">${T("sub_btn")}</a>`;
   $("p.tag",sc).textContent=sw;$("a",sc).href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(sw);
