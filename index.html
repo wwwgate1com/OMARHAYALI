@@ -91,6 +91,18 @@ iframe{width:100%;height:75vh;border:0;display:block}
 .toast{position:fixed;bottom:28px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;padding:10px 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;opacity:0;transform:translateY(12px);transition:.3s;pointer-events:none;z-index:99}
 .toast.on{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* 🎄 Christmas promo */
+#snowfall{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.snowflake{position:absolute;top:-10%;color:#9fc9e8;text-shadow:0 0 3px rgba(0,0,0,.08);user-select:none;animation:snowfall linear infinite}
+:root[data-theme=dark] .snowflake{color:#dff0fb;text-shadow:0 0 4px rgba(255,255,255,.25)}
+@keyframes snowfall{to{transform:translateY(115vh)}}
+#xmasBanner{margin-top:96px}
+.xmas-card{background:linear-gradient(135deg,#1a5c38,#0e3b23);color:#fff;border-radius:20px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.xmas-card h3{font-size:17px;margin-bottom:4px}
+.xmas-card p{font-size:13px;opacity:.9}
+.xmas-days{background:rgba(255,255,255,.15);border-radius:12px;padding:8px 16px;text-align:center;white-space:nowrap;font-weight:700;font-size:14px}
+@media(prefers-reduced-motion:reduce){.snowflake{display:none}}
 </style>
 <script data-goatcounter="https://omarhayali.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -108,6 +120,9 @@ iframe{width:100%;height:75vh;border:0;display:block}
     </div>
   </div>
 </nav>
+
+<div id="snowfall" aria-hidden="true"></div>
+<div id="xmasBanner" class="wrap" style="display:none"></div>
 
 <header class="hero wrap">
   
@@ -132,12 +147,18 @@ iframe{width:100%;height:75vh;border:0;display:block}
     <h2 data-i="lib_h"></h2>
     <div class="tabs"><div class="seg" id="subTabs" role="tablist"></div></div>
     <div class="sems" id="sems"></div>
+    <div id="quizSection"></div>
     <div class="card" id="subCard" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between"></div>
   </section>
 
   <section id="testimonials">
     <h2 data-i="testi_h"></h2>
     <div class="testi-grid" id="testiGrid"></div>
+  </section>
+
+  <section id="faq">
+    <h2 data-i="faq_h"></h2>
+    <div id="faqList"></div>
   </section>
 
   <section id="contact">
@@ -164,11 +185,19 @@ const PAGES={"electronics-s1": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASwBL
 <script>
 /* ================= CONFIG — edit here ================= */
 const CONFIG = {
-  price: "10,000",                     // 👉 subscription price per subject (IQD)
+  price: "10,000",                     // 👉 regular subscription price per subject (IQD)
   phone: "+964 773 658 3592",          // 👉 your phone / WhatsApp number
   whatsapp: "9647736583592",           // 👉 digits only, with country code
-  youtube: "https://youtu.be/yVhoooLKoPQ?si=itU4gMElNts9MOj7"  // 👉 your YouTube link
+  youtube: "https://youtu.be/yVhoooLKoPQ?si=itU4gMElNts9MOj7",  // 👉 your YouTube link
+  // 🎄 Christmas promo — 👉 edit the date or price, or delete this block when the promo is over
+  promoPrice: "5,000",                 // promo price per subject, full year, during the offer
+  promoEnd: "2026-12-31T23:59:59+03:00" // promo auto-ends after this moment (Baghdad time)
 };
+const promoActive = () => Date.now() < new Date(CONFIG.promoEnd).getTime();
+const promoDaysLeft = () => Math.max(0, Math.ceil((new Date(CONFIG.promoEnd).getTime() - Date.now())/86400000));
+const priceHTML = () => promoActive()
+  ? `<s style="opacity:.55">${CONFIG.price}</s> <b style="color:#D42426">${CONFIG.promoPrice}</b>`
+  : CONFIG.price;
 
 /* Certifications — 👉 edit / add items. `d` = details shown in the popup */
 const CERTS = [
@@ -211,6 +240,43 @@ const TESTIMONIALS = {
   // Template: {name:"اسم الطالب", school:{ar:"اسم المدرسة",en:"School name"}, text:{ar:"الرأي بالعربي",en:"Review in English"}}
 };
 
+/* Frequently asked questions — 👉 edit or add more by pushing into this array */
+const FAQ = [
+  { q:{ar:"شلون أدفع؟",en:"How do I pay?"},
+    a:{ar:"تدفع عن طريق طرق الدفع الإلكتروني (ماستر كارد). لما تقرر تشترك، أدزّلك رقم حسابي مال الماستر كارد، وتدزّلي عليه المبلغ مع وصل تأكيد الدفع.",
+       en:"You pay through online payment methods (Mastercard). Once you decide to subscribe, I'll send you my Mastercard account number, and you send the amount to it along with a payment confirmation receipt."} },
+  { q:{ar:"أحصل الملازم فورًا بعد الدفع؟",en:"Do I get the handouts right after paying?"},
+    a:{ar:"نعم. بعد إرسال وصل الدفع، أرسلّك جميع الملازم فورًا مع التوضيحات، وأجاوبك على كل شي مبهم بالمادة طيلة أيام السنة.",
+       en:"Yes. After you send the payment receipt, I send you all the handouts immediately with explanations, and I answer anything unclear about the subject all year round."} },
+  { q:{ar:"أكدر أشوف الملازم بعدين؟",en:"Can I access the handouts again later?"},
+    a:{ar:"إي نعم، تكدر تحفظها وتستنسخها أو تنزّلها بالملفات وتقرا عليها وقتما تريد.",
+       en:"Yes, you can save them, copy them, or download them to your files and read them whenever you want."} },
+  { q:{ar:"الاشتراك لمادة وحدة لو كل المواد؟",en:"Is the subscription for one subject or all subjects?"},
+    a:{ar:"الاشتراك لمادة وحدة. إذا تريد تشترك بأكثر من مادة، تسوي اشتراك منفصل لكل مادة.",
+       en:"The subscription is for one subject. If you want more than one subject, you subscribe separately for each one."} }
+];
+
+/* Self-test quiz — 👉 add questions per subject by pushing into its array.
+   Pulled from the teacher's own ministry-recommended exam questions. */
+const QUIZ = {
+  dfir: [
+    { q:{ar:"عند ضبط قرص صلب من جهاز مشتبه به، ما أول إجراء يقوم به المحقق الجنائي الرقمي؟",
+          en:"When seizing a hard disk from a suspect's device, what's the first thing a digital forensic investigator does?"},
+      options:{ar:["يشغّل القرص مباشرة ليفحص الملفات","يستحوذ على نسخة طبق الأصل بأدوات التصوير الجنائي (Bit-stream)","يحذف الملفات غير المهمة لتوفير المساحة","يسلّم القرص للمحكمة مباشرة بدون فحص"],
+                en:["Power it on right away to check the files","Acquire an exact Bit-stream copy using forensic imaging tools","Delete unimportant files to free up space","Hand the disk straight to the court without examining it"]},
+      correct:1,
+      explain:{ar:"بعد تحديد وسيط التخزين، أول خطوة هي أخذ نسخة طبق الأصل (Bit-stream) بأدوات التصوير الجنائي، قبل أي تحليل، حفاظًا على الدليل الأصلي.",
+               en:"After identifying the storage media, the first step is taking an exact Bit-stream copy with forensic imaging tools, before any analysis, to preserve the original evidence."} },
+    { q:{ar:"كم عدد النقاط الواجب توافرها في سجل سلسلة الحيازة (Chain of Custody)؟",en:"How many points must a Chain of Custody record include?"},
+      options:{ar:["4 نقاط","5 نقاط","7 نقاط","10 نقاط"],en:["4 points","5 points","7 points","10 points"]},
+      correct:2,
+      explain:{ar:"سلسلة الحيازة تتضمن 7 نقاط: وصف الدليل، مكان وتاريخ الجمع، اسم من جمعه، الأدوات المستخدمة، سجل الانتقال، تاريخ كل فحص، وحالة الدليل.",
+               en:"The Chain of Custody includes 7 points: evidence description, place/date of collection, collector's name, tools used, transfer log, each exam's date, and the evidence's status."} }
+  ],
+  elec: [], comp: []
+  // Template: {q:{ar:"السؤال",en:"Question"}, options:{ar:["أ","ب","ج","د"],en:["A","B","C","D"]}, correct:0, explain:{ar:"توضيح",en:"Explanation"}}
+};
+
 /* ===================== Translations ===================== */
 const I18N = {
  ar:{nav_about:"نبذة عني",nav_lib:"الأقسام والمواد",nav_cert:"الشهادات",nav_contact:"تواصل معي",
@@ -220,8 +286,11 @@ const I18N = {
   about_p:"مدرّس في الإعدادية المهنية، يدرّس الكهرباء والإلكترونيك ومبادئ الحاسوب والتحقيق الجنائي الرقمي. يربط الشرح النظري بالتطبيق في المختبر، ويبسّط المفاهيم التقنية حتى يفهمها الطالب بدل أن يحفظها.",
   cert_h:"الشهادات والاعتمادات",lib_h:"المواد الدراسية والملازم",
   sem1:"الفصل الأول",sem2:"بقية الفصول",pg:"صفحة",prev:"معاينة",dl:"تحميل PDF",soon:"ستُضاف ملازم هذا الفصل قريبًا.",
-  testi_h:"آراء الطلاب المشتركين",
-  contact_h:"تواصل معي",sub_h:"بقية ملازم المادة",sub_p:"الفصل الأول مجاني للجميع. للحصول على بقية ملازم هذه المادة (جميع الفصول) اشترك بسعر {price} دينار عراقي. للاشتراك تواصل عبر واتساب وأرسل هذه الرسالة:",sub_btn:"اشترك عبر واتساب",sub_msg:"أريد الاشتراك والحصول على بقية ملازم مادة {s} – {g}",lock:"بقية ملازم هذه المادة متاحة للمشتركين فقط.",free:"مجاني",saveErr:"تعذر حفظ الملف. جرّب فتح الموقع من متصفح.",yt:"قناة اليوتيوب",open:"فتح",phone:"رقم التواصل",email:"البريد الإلكتروني",copy:"نسخ",send:"إرسال",copied:"تم النسخ",
+  testi_h:"آراء الطلاب المشتركين",faq_h:"الأسئلة الشائعة",
+  quiz_h:"جاهز تختبر نفسك؟",quiz_p:"الأستاذ عنده أسئلة مهمة مرشّحة للوزاري لهذه المادة. جاوب على سؤالين كنموذج:",quiz_start:"ابدأ الاختبار",
+  xmas_badge:"عرض الكريسمس: باقي {days} يوم فقط",xmas_h:"🎄 عرض الكريسمس",xmas_p:"اشترك بأي مادة الآن واحصل على ملازم كل الفصول لمدة سنة كاملة بسعر 5,000 دينار بدل 10,000 دينار.",xmas_left:"باقي {days} يوم على انتهاء العرض",
+  quiz_more_h:"🎯 هذا غيض من فيض!",quiz_more_p:"اشترك واحصل على الملازم كاملة + جميع الأسئلة المرشحة للامتحان الوزاري بهذه المادة، بسعر {price} دينار عراقي.",
+  contact_h:"تواصل معي",sub_h:"بقية ملازم المادة",sub_p:"الفصل الأول مجاني للجميع. للحصول على بقية ملازم هذه المادة (جميع الفصول) + جميع الأسئلة المرشحة للامتحان الوزاري اشترك بسعر {price} دينار عراقي. للاشتراك تواصل عبر واتساب وأرسل هذه الرسالة:",sub_btn:"اشترك عبر واتساب",sub_msg:"أريد الاشتراك والحصول على بقية ملازم مادة {s} – {g} مع الأسئلة المرشحة للوزاري",lock:"بقية ملازم هذه المادة متاحة للمشتركين فقط.",free:"مجاني",saveErr:"تعذر حفظ الملف. جرّب فتح الموقع من متصفح.",yt:"قناة اليوتيوب",open:"فتح",phone:"رقم التواصل",email:"البريد الإلكتروني",copy:"نسخ",send:"إرسال",copied:"تم النسخ",
   foot:"© 2026 المهندس عمر الحيالي. جميع الحقوق محفوظة."},
  en:{nav_about:"About",nav_lib:"Departments & Subjects",nav_cert:"Certifications",nav_contact:"Contact",
   name:"Eng. Omar Al Hayali",name2:"المهندس عمر الحيالي",role:"Vocational High School Instructor",
@@ -230,8 +299,11 @@ const I18N = {
   about_p:"A vocational high school instructor teaching electricity & electronics, computing principles and digital forensics. He bridges theory with hands-on lab work and breaks technical concepts down so students understand them rather than memorize them.",
   cert_h:"Certifications & Credentials",lib_h:"Subjects & Study Handouts",
   sem1:"First Semester",sem2:"Remaining Chapters",pg:"pages",prev:"Preview",dl:"Download PDF",soon:"Handouts for this semester are coming soon.",
-  testi_h:"What subscribed students say",
-  contact_h:"Contact",sub_h:"The rest of this subject's handouts",sub_p:"The first semester is free for everyone. To get the rest of this subject's handouts (all remaining chapters), subscribe for {price} Iraqi dinars. To subscribe, message on WhatsApp with this text:",sub_btn:"Subscribe on WhatsApp",sub_msg:"I would like to subscribe and get the rest of the handouts of {s} – {g}",lock:"The rest of this subject's handouts are for subscribers only.",free:"Free",saveErr:"Could not save the file. Try opening the site in a browser.",yt:"YouTube channel",open:"Open",phone:"Phone / WhatsApp",email:"Email",copy:"Copy",send:"Send",copied:"Copied",
+  testi_h:"What subscribed students say",faq_h:"Frequently Asked Questions",
+  quiz_h:"Ready to test yourself?",quiz_p:"The teacher has important ministry-recommended questions for this subject. Try two as a sample:",quiz_start:"Start the quiz",
+  xmas_badge:"Christmas offer: {days} days left",xmas_h:"🎄 Christmas Offer",xmas_p:"Subscribe to any subject now and get every chapter's handouts for a full year at 5,000 IQD instead of 10,000.",xmas_left:"{days} days left in the offer",
+  quiz_more_h:"🎯 That's just a taste!",quiz_more_p:"Subscribe to get the full handouts + every ministry-recommended question for this subject, for {price} Iraqi dinars.",
+  contact_h:"Contact",sub_h:"The rest of this subject's handouts",sub_p:"The first semester is free for everyone. To get the rest of this subject's handouts (all remaining chapters) + every ministry-recommended exam question, subscribe for {price} Iraqi dinars. To subscribe, message on WhatsApp with this text:",sub_btn:"Subscribe on WhatsApp",sub_msg:"I would like to subscribe and get the rest of the handouts of {s} – {g} plus the ministry-recommended questions",lock:"The rest of this subject's handouts are for subscribers only.",free:"Free",saveErr:"Could not save the file. Try opening the site in a browser.",yt:"YouTube channel",open:"Open",phone:"Phone / WhatsApp",email:"Email",copy:"Copy",send:"Send",copied:"Copied",
   foot:"© 2026 Eng. Omar Al Hayali. All rights reserved."}
 };
 
@@ -241,6 +313,7 @@ let lang=(()=>{try{return localStorage.getItem("lang")}catch(e){}})()||"ar", sub
 const T=k=>I18N[lang][k];
 
 function render(){
+  renderXmas();
   const h=document.documentElement; h.lang=lang; h.dir=lang==="ar"?"rtl":"ltr";
   document.querySelectorAll("[data-i]").forEach(e=>e.textContent=T(e.dataset.i));
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
@@ -254,6 +327,14 @@ function render(){
     s[k].length?s[k].map((f,i)=>`<div class="pdf"><div class="ic">PDF</div><div class="t"><b>${f.t[lang]}</b><span class="tag">${f.pages} ${T("pg")} · ${f.size}</span></div>
     <div class="btns"><button class="btn pri" data-p="${k}:${i}">${T("prev")}</button><button class="btn sec" data-dl="${k}:${i}">${T("dl")}</button></div></div>`).join(""):`<div class="empty">🔒 ${T("lock")}<br><a class="btn pri" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(subMsg(s))}">${T("sub_btn")}</a></div>`
   }</div></details>`).join("");
+  const qz=QUIZ[s.id]||[];
+  $("#quizSection").innerHTML = qz.length ? `<div class="card" style="margin-top:16px">
+      <h3 style="margin-bottom:8px">🧠 ${T("quiz_h")}</h3>
+      <p style="color:var(--mute);margin-bottom:14px">${T("quiz_p")}</p>
+      <button class="btn pri" id="startQuiz">${T("quiz_start")}</button>
+      <div id="quizBody" style="margin-top:16px;display:none"></div>
+    </div>` : "";
+  $("#faqList").innerHTML=FAQ.map(f=>`<details class="card" style="margin-bottom:10px"><summary style="padding:18px 22px;font-size:16px">${f.q[lang]}</summary><div style="padding:0 22px 20px;color:var(--mute)">${f.a[lang]}</div></details>`).join("");
   const allTesti=SUBJECTS.flatMap(sub2=>(TESTIMONIALS[sub2.id]||[]).map(r=>({...r,subject:sub2.name[lang]})));
   const tSec=$("#testimonials");
   if(allTesti.length){
@@ -261,10 +342,15 @@ function render(){
     $("#testiGrid").innerHTML=allTesti.map(r=>`<div class="testi-card"><p>"${r.text[lang]}"</p><b>${r.name}</b><small>${r.school[lang]} · ${r.subject}</small></div>`).join("");
   } else { tSec.style.display="none"; }
   const sc=$("#subCard"),sw=subMsg(s);
-  sc.innerHTML=`<div style="flex:1 1 280px"><h3>${T("sub_h")}: ${s.name[lang]}</h3><p>${T("sub_p").replace("{price}",CONFIG.price)}</p><p class="tag" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg)"></p></div><a class="btn pri" target="_blank" rel="noopener">${T("sub_btn")}</a>`;
+  const promoBadge = promoActive() ? `<p style="margin-bottom:10px"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:#D42426;color:#fff;font-size:12px;font-weight:600">🎄 ${T("xmas_badge").replace("{days}",promoDaysLeft())}</span></p>` : "";
+  sc.innerHTML=`<div style="flex:1 1 280px">${promoBadge}<h3>${T("sub_h")}: ${s.name[lang]}</h3><p>${T("sub_p").replace("{price}",priceHTML())}</p><p class="tag" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg)"></p></div><a class="btn pri" target="_blank" rel="noopener">${T("sub_btn")}</a>`;
   $("p.tag",sc).textContent=sw;$("a",sc).href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(sw);
 }
-const subMsg=s=>T("sub_msg").replace("{s}",s.name[lang]).replace("{g}",s.grade[lang]);
+const subMsg=s=>{
+  let m=T("sub_msg").replace("{s}",s.name[lang]).replace("{g}",s.grade[lang]);
+  if(promoActive()) m += lang==="ar" ? ` (عرض الكريسمس: ${CONFIG.promoPrice} دينار لمدة سنة كاملة)` : ` (Christmas offer: ${CONFIG.promoPrice} IQD for a full year)`;
+  return m;
+};
 
 const dlg=$("#dlg");
 function modal(title,html){$("#dlgT").textContent=title;$("#dlgB").innerHTML=html;dlg.showModal()}
@@ -278,7 +364,61 @@ document.addEventListener("click",e=>{
   else if(t.dataset.dl){const[k,i]=t.dataset.dl.split(":");saveFile(SUBJECTS.find(x=>x.id===sub)[k][i])}
   else if(t.dataset.copy){navigator.clipboard.writeText(CONFIG[t.dataset.copy]).then(()=>toast(T("copied")))}
   else if(t.id==="dlgX"){dlg.close()}
+  else if(t.id==="startQuiz"){renderQuiz()}
+  else if(t.dataset.qa!==undefined){const[qi,oi]=t.dataset.qa.split(":").map(Number);answerQuiz(qi,oi)}
 });
+function renderXmas(){
+  const banner=$("#xmasBanner"), hero=document.querySelector(".hero");
+  if(!promoActive()){ banner.style.display="none"; return; }
+  banner.style.display="";
+  hero.style.paddingTop="24px";
+  banner.innerHTML=`<div class="xmas-card"><div><h3>${T("xmas_h")}</h3><p>${T("xmas_p")}</p></div><div class="xmas-days">${T("xmas_left").replace("{days}",promoDaysLeft())}</div></div>`;
+  if(!$("#snowfall").dataset.built){
+    const flakes="❄❅❆", n=22, frag=document.createDocumentFragment();
+    for(let i=0;i<n;i++){
+      const s=document.createElement("span");
+      s.className="snowflake"; s.textContent=flakes[i%3];
+      s.style.left=Math.random()*100+"vw";
+      s.style.fontSize=(10+Math.random()*16)+"px";
+      s.style.opacity=0.4+Math.random()*0.5;
+      s.style.animationDuration=(8+Math.random()*10)+"s";
+      s.style.animationDelay=(Math.random()*10)+"s";
+      frag.appendChild(s);
+    }
+    $("#snowfall").appendChild(frag);
+    $("#snowfall").dataset.built="1";
+  }
+}
+let quizAnswers=[];
+function renderQuiz(){
+  const qz=QUIZ[sub]||[]; quizAnswers=new Array(qz.length).fill(null);
+  $("#startQuiz").style.display="none";
+  const body=$("#quizBody"); body.style.display="";
+  body.innerHTML=qz.map((q,qi)=>`<div class="card" style="margin-bottom:12px;background:var(--bg);box-shadow:none">
+    <p style="font-weight:600;margin-bottom:12px">${qi+1}. ${q.q[lang]}</p>
+    <div style="display:grid;gap:8px">${q.options[lang].map((o,oi)=>`<button class="btn ghost" style="text-align:start;width:100%" data-qa="${qi}:${oi}">${o}</button>`).join("")}</div>
+    <p class="tag" id="qExplain${qi}" style="margin-top:10px"></p>
+  </div>`).join("")+`<div id="quizUpsell" style="display:none"></div>`;
+}
+function answerQuiz(qi,oi){
+  if(quizAnswers[qi]!==null) return;
+  quizAnswers[qi]=oi;
+  const q=(QUIZ[sub]||[])[qi],btns=[...document.querySelectorAll(`[data-qa^="${qi}:"]`)];
+  btns.forEach((b,i)=>{ b.style.pointerEvents="none";
+    if(i===q.correct) b.style.cssText+=";background:#25D366;color:#fff;border-color:#25D366";
+    else if(i===oi) b.style.cssText+=";background:#FF3B30;color:#fff;border-color:#FF3B30";
+  });
+  $("#qExplain"+qi).textContent="💡 "+q.explain[lang];
+  if(quizAnswers.every(a=>a!==null)){
+    const up=$("#quizUpsell"),sw2=subMsg(SUBJECTS.find(x=>x.id===sub));
+    up.style.display="";
+    up.innerHTML=`<div class="card" style="background:rgba(0,113,227,.06);border-color:rgba(0,113,227,.15)">
+      <h3 style="margin-bottom:8px">${T("quiz_more_h")}</h3>
+      <p style="color:var(--mute);margin-bottom:14px">${T("quiz_more_p").replace("{price}",priceHTML())}</p>
+      <a class="btn wa" style="display:inline-block;padding:9px 18px;border-radius:999px;background:#25D366;color:#fff;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(sw2)}">${T("sub_btn")}</a>
+    </div>`;
+  }
+}
 dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
 dlg.addEventListener("close",()=>$("#dlgB").innerHTML="");
 const fk=f=>f.file.split("/").pop().replace(".pdf","");
